@@ -1,0 +1,91 @@
+name: Homepage
+
+on:
+  pull_request:
+    paths:
+      - 'apps/homepage/**'
+      - '.github/workflows/homepage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/homepage/**'
+      - '.github/workflows/homepage.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/homepage
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: apps/homepage/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/homepage/package-lock.json
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+        with:
+          name: homepage
+          path: apps/homepage/dist/
+          if-no-files-found: error
+          retention-days: 1
+
+  deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: homepage-production
+    permissions:
+      id-token: write
+    env:
+      BUCKET: ${{ vars.HOMEPAGE_BUCKET_NAME }}
+      SITE_URL: ${{ vars.HOMEPAGE_URL }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: homepage
+          path: dist
+      - name: Check deployment inputs
+        run: |
+          test -s dist/index.html
+          test -d dist/_astro
+          test -n "$BUCKET"
+          [[ "$SITE_URL" == https://* ]]
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          aws-region: us-east-2
+          role-to-assume: ${{ vars.HOMEPAGE_DEPLOY_ROLE_ARN }}
+          role-session-name: homepage-${{ github.run_id }}
+          role-duration-seconds: 900
+      - name: Upload assets before publishing HTML
+        run: |
+          aws s3 cp dist/_astro/ "s3://$BUCKET/_astro/" --recursive --no-follow-symlinks \
+            --cache-control "public,max-age=31536000,immutable"
+          aws s3 cp dist/ "s3://$BUCKET/" --recursive --no-follow-symlinks \
+            --exclude "_astro/*" --exclude "*.html" --cache-control "public,max-age=3600"
+          aws s3 cp dist/ "s3://$BUCKET/" --recursive --no-follow-symlinks \
+            --exclude "*" --include "*.html" --cache-control "public,max-age=60"
+      - name: Verify the published homepage after the HTML cache expires
+        run: |
+          for attempt in {1..10}; do
+            if curl -fsS --max-time 10 "$SITE_URL/" -o "$RUNNER_TEMP/live.html" &&
+              cmp -s dist/index.html "$RUNNER_TEMP/live.html"; then
+              exit 0
+            fi
+            sleep 10
+          done
+          echo "::error::CloudFront did not return the new index.html"
+          exit 1
