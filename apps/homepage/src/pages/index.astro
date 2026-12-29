@@ -1,5 +1,6 @@
 ---
 import { Image } from "astro:assets";
+import preview from "../assets/tim-richards-preview.png";
 import breadHouse from "../assets/indys-bread-house.png";
 import "../styles/global.css";
 
@@ -22,6 +23,20 @@ const stack = [
 ];
 
 const repository = "https://github.com/timrayrichards/timrayrichards.dev";
+const canonical = new URL(Astro.url.pathname, Astro.site).href;
+const person = {
+  "@context": "https://schema.org",
+  "@type": "Person",
+  name: "Tim Richards",
+  jobTitle: "Software Engineer",
+  url: canonical,
+  worksFor: { "@type": "Organization", name: "Amazon" },
+  sameAs: links.map(({ href }) => href),
+};
+const title = `${person.name} | ${person.jobTitle}`;
+const description =
+  "Tim Richards is a software engineer at Amazon working on backend services, distributed systems, and cloud infrastructure. Previously at Qualtrics.";
+const imageAlt = "Indy peeking out of a gingerbread house";
 ---
 
 <!doctype html>
@@ -29,24 +44,44 @@ const repository = "https://github.com/timrayrichards/timrayrichards.dev";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Tim Richards, software engineer working on backend services, distributed systems, and cloud infrastructure. Experience at Amazon and Qualtrics, and independent work including Indy’s Bread House." />
-    <title>Tim Richards | Software Engineer</title>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL(preview.src, Astro.site).href} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(preview.width)} />
+    <meta property="og:image:height" content={String(preview.height)} />
+    <meta property="og:image:alt" content="Tim Richards, Software Engineer — timrayrichards.dev" />
+
+    <script type="application/ld+json" set:html={JSON.stringify(person).replace(/</g, "\\u003c")} />
   </head>
   <body>
     <div class="mx-auto max-w-3xl px-6 sm:px-10">
       <header class="pt-14 sm:pt-24">
         <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
-          <h1 class="text-4xl font-semibold tracking-tight sm:text-[2.625rem]">Tim Richards</h1>
-          <nav aria-label="Profiles" class="flex gap-6">
+          <h1 class="text-4xl font-semibold tracking-tight sm:text-[2.625rem]">{person.name}</h1>
+          <nav aria-label="Profiles and contact" class="flex flex-wrap gap-x-5 gap-y-2 sm:gap-x-6">
             {links.map(({ label, icon, href }) => (
               <a href={href}>
                 <span class="icon" style={`--icon: url(/icons/${icon}.svg)`} aria-hidden="true"></span>
                 {label}
               </a>
             ))}
+            <a href="mailto:timrayrichards@gmail.com">
+              <svg class="size-[1.2em]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <rect x="2" y="4" width="20" height="16" rx="3" />
+                <path d="m3 6 9 7 9-7" />
+              </svg>
+              Email
+            </a>
           </nav>
         </div>
-        <p class="mt-4 text-lg text-[#d0cfca]">Software Engineer</p>
+        <p class="mt-4 text-lg text-[#d0cfca]">{person.jobTitle}</p>
         <p class="mt-1 leading-relaxed">Backend services, distributed systems, and cloud infrastructure.</p>
       </header>
 
@@ -66,7 +101,7 @@ const repository = "https://github.com/timrayrichards/timrayrichards.dev";
         <section aria-labelledby="work">
           <h2 id="work">Independent Work</h2>
           <article class="grid items-center gap-6 sm:grid-cols-[11rem_1fr]">
-            <Image src={breadHouse} alt="Indy peeking out of a gingerbread house" width={176} height={128} densities={[1, 2]} format="webp" class="rounded-xl" />
+            <Image src={breadHouse} alt={imageAlt} width={176} height={128} densities={[1, 2]} format="webp" class="rounded-xl" />
             <div>
               <h3 class="text-xl font-medium tracking-tight">
                 <a href={repository + "/tree/main/apps/breadhouse"}>Indy’s Bread House <span aria-hidden="true">↗</span></a>
@@ -85,7 +120,7 @@ const repository = "https://github.com/timrayrichards/timrayrichards.dev";
       </main>
 
       <footer class="mt-16 flex items-center justify-between border-t border-white/10 py-7 text-sm text-[#a3a29d]">
-        <small class="text-inherit">© {new Date().getFullYear()} Tim Richards</small>
+        <small class="text-inherit">© {new Date().getFullYear()} {person.name}</small>
         <a href={repository}>View source <span aria-hidden="true">↗</span></a>
       </footer>
     </div>
