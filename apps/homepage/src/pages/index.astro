@@ -1,5 +1,27 @@
 ---
+import { Image } from "astro:assets";
+import breadHouse from "../assets/indys-bread-house.png";
 import "../styles/global.css";
+
+const experience = [
+  { team: "Amazon Photos", start: "Sep 2025", end: "Present" },
+  { team: "Amazon Advertising", start: "Jan 2023", end: "Sep 2025" },
+  { team: "Qualtrics", start: "Aug 2018", end: "Jan 2023" },
+];
+
+const links = [
+  { label: "GitHub", icon: "github", href: "https://github.com/timrayrichards" },
+  { label: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/in/timrayrichards/" },
+];
+
+const stack = [
+  { label: "Rust", color: "#e4a989" },
+  { label: "PostgreSQL", color: "#96bcd9" },
+  { label: "AWS", color: "#e1ba78" },
+  { label: "Terraform", color: "#b6a5de" },
+];
+
+const repository = "https://github.com/timrayrichards/timrayrichards.dev";
 ---
 
 <!doctype html>
@@ -7,12 +29,65 @@ import "../styles/global.css";
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="description" content="Tim Richards, software engineer working on backend services, distributed systems, and cloud infrastructure. Experience at Amazon and Qualtrics, and independent work including Indy’s Bread House." />
     <title>Tim Richards | Software Engineer</title>
   </head>
-  <body class="bg-[#1c1c1b] text-[#bcbbb7]">
-    <main class="mx-auto max-w-3xl px-6 py-20">
-      <h1 class="text-3xl font-medium text-[#d0cfca]">Tim Richards</h1>
-      <p class="mt-2">Software Engineer</p>
-    </main>
+  <body>
+    <div class="mx-auto max-w-3xl px-6 sm:px-10">
+      <header class="pt-14 sm:pt-24">
+        <div class="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+          <h1 class="text-4xl font-semibold tracking-tight sm:text-[2.625rem]">Tim Richards</h1>
+          <nav aria-label="Profiles" class="flex gap-6">
+            {links.map(({ label, icon, href }) => (
+              <a href={href}>
+                <span class="icon" style={`--icon: url(/icons/${icon}.svg)`} aria-hidden="true"></span>
+                {label}
+              </a>
+            ))}
+          </nav>
+        </div>
+        <p class="mt-4 text-lg text-[#d0cfca]">Software Engineer</p>
+        <p class="mt-1 leading-relaxed">Backend services, distributed systems, and cloud infrastructure.</p>
+      </header>
+
+      <main>
+        <section aria-labelledby="experience">
+          <h2 id="experience">Experience</h2>
+          <ol class="timeline">
+            {experience.map(({ team, start, end }) => (
+              <li class="flex flex-col justify-between gap-1 pl-6 sm:flex-row sm:items-center">
+                <span class="font-medium text-[#d0cfca]">{team}</span>
+                <span class="font-mono text-[0.8125rem] text-[#aaa9a4]">{start} — {end}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section aria-labelledby="work">
+          <h2 id="work">Independent Work</h2>
+          <article class="grid items-center gap-6 sm:grid-cols-[11rem_1fr]">
+            <Image src={breadHouse} alt="Indy peeking out of a gingerbread house" width={176} height={128} densities={[1, 2]} format="webp" class="rounded-xl" />
+            <div>
+              <h3 class="text-xl font-medium tracking-tight">
+                <a href={repository + "/tree/main/apps/breadhouse"}>Indy’s Bread House <span aria-hidden="true">↗</span></a>
+              </h3>
+              <p class="mt-2 text-[0.9375rem] leading-relaxed">A browser game built around my cat, Indy.</p>
+              <ul aria-label="Planned technology stack" class="mt-4 flex flex-wrap gap-2">
+                {stack.map(({ label, color }) => (
+                  <li class="tag" style={`--accent: ${color}`}>
+                    {label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </article>
+        </section>
+      </main>
+
+      <footer class="mt-16 flex items-center justify-between border-t border-white/10 py-7 text-sm text-[#a3a29d]">
+        <small class="text-inherit">© {new Date().getFullYear()} Tim Richards</small>
+        <a href={repository}>View source <span aria-hidden="true">↗</span></a>
+      </footer>
+    </div>
   </body>
 </html>
