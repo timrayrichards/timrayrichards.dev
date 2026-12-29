@@ -14,6 +14,7 @@ resource "aws_cloudfront_origin_access_control" "homepage" {
 }
 
 resource "aws_cloudfront_distribution" "homepage" {
+  aliases             = [aws_acm_certificate.homepage.domain_name]
   enabled             = true
   is_ipv6_enabled     = true
   http_version        = "http2and3"
@@ -43,7 +44,9 @@ resource "aws_cloudfront_distribution" "homepage" {
   }
 
   viewer_certificate {
-    cloudfront_default_certificate = true
+    acm_certificate_arn      = aws_acm_certificate_validation.homepage.certificate_arn
+    ssl_support_method       = "sni-only"
+    minimum_protocol_version = "TLSv1.2_2025"
   }
 }
 
